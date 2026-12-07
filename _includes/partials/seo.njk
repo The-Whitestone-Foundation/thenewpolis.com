@@ -54,6 +54,9 @@
 <meta property="dc:subject" content="{{ tag }}" />
   {% endif %}
 {% endfor %}
+{% if metadata.metasocial.fediverse %}
+<meta name="fediverse:creator" content="{{ metadata.metasocial.fediverse }}" />
+{% endif %}
 {% if metadata.metasocial.mastodon %}
 <meta name="fediverse:creator" content="{{ metadata.metasocial.mastodon }}" />
 {% endif %}

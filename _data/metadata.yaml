@@ -32,12 +32,14 @@ knowledge_graph:
     - "https://esthesis.org/"
     - "https://www.youtube.com/@whitestonepublications6661"
     - "https://works.hcommons.org/collections/whitestone"
+    - "https://beep.town/@whitestone"
 
 metasocial: 
   twitter: "https://x.com/jourculreltheor"
   twitteruser: "@jourculreltheor"
   facebook: "https://www.facebook.com/religioustheory"
   mastodon: "@jcrt@mastodon.social"
+  fediverse: "@whitestone@beep.town"
   bluesky: "https://bsky.app/profile/jcrt.org"
 
 hero: 

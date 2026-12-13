@@ -38,7 +38,7 @@ layout: base.njk
                             {% for authorName in authors %}
                                 <a href="/authors/{{ authorName | slugify }}/" rel="author" class="p-author h-card fw-bold text-dark text-decoration-none small text-uppercase ms-1">
                                     <span class="p-name">{{ authorName }}</span>
-                                    <span class="u-url d-none">{{ '/authors/' ~ (authorName | slugify) ~ '/' | absUrl(metadata.url) }}</span>
+                                    <span class="u-url d-none">{{ ('/authors/' ~ (authorName | slugify) ~ '/') | absUrl(metadata.url) }}</span>
                                     {%- for ap in collections.authorPages %}{% if ap.key == (authorName | slugify) %}{% if ap.image %}<img class="u-photo" src="{{ ap.image }}" alt="" hidden>{% endif %}{% if ap.bio %}<span class="p-note" hidden>{{ ap.bio }}</span>{% endif %}{% endif %}{% endfor -%}
                                 </a>{% if not loop.last %}, {% endif %}
                             {% endfor %}

@@ -23,7 +23,8 @@ permalink: /archive/
             {% endfor %}
             {% set yearsSorted = yearsSet | sort | reverse %}
 
-            <div class="archive-container border shadow-sm bg-white">
+            <div class="archive-container border shadow-sm bg-white h-feed">
+                <span class="p-name" hidden>{{ title }} | {{ metadata.title }}</span>
                 {% for year in yearsSorted %}
                 {% set yearPosts = [] %}
                 {% for post in collections.posts %}
@@ -75,6 +76,7 @@ permalink: /archive/
                                                 <time class="dt-published" datetime="{{ post.date | htmlDateString }}">{{ post.date | readableDate }}</time>
                                             </small>
                                         </div>
+                                        {% if post.data.description %}<p class="p-summary" hidden>{{ post.data.description | truncate(160) }}</p>{% endif %}
                                         {% if post.data.author %}
                                         <div class="small text-muted mt-1">
                                             {% for authorName in post.data.author | authorList %}

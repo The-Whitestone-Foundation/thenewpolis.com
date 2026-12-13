@@ -45,7 +45,8 @@ pagination:
         </section>
     {% endif %}
 
-<div class="row g-4">
+<div class="row g-4 h-feed">
+    <span class="p-name" hidden>{{ title }} | {{ metadata.title }}</span>
     {% set currentPosts = posts.slice(1) if pagination.pageNumber == 0 else posts %}
     
     {% for post in currentPosts %}
@@ -76,7 +77,7 @@ pagination:
                 <div class="mt-auto pt-3 border-top">
                     <div class="d-flex align-items-center justify-content-between">
                         <small class="text-muted">
-                            <i class="fa-regular fa-calendar-alt me-1"></i> {{ post.date | readableDate }}
+                            <i class="fa-regular fa-calendar-alt me-1"></i> <time class="dt-published" datetime="{{ post.date | isoDate }}">{{ post.date | readableDate }}</time>
                         </small>
                         {% if post.data.author %}
                         <small class="text-dark fw-bold" style="font-size: 0.75rem;">

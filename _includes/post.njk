@@ -45,7 +45,7 @@ layout: base.njk
                     {% endif %}
                     
                     <div class="text-muted small text-uppercase ms-3">
-                        <time class="dt-published" datetime="{{ page.date | date('yyyy-MM-dd') }}">
+                        <time class="dt-published" datetime="{{ page.date | isoDate }}">
                             {{ page.date | readableDate }}
                         </time>
                         <time class="dt-updated d-none" datetime="{{ (updated or date or page.date) | isoDate }}">

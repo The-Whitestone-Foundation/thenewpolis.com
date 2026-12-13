@@ -20,7 +20,8 @@ layout: base.njk
         <p class="text-muted">Collection of articles under the <strong>{{ category | displayTerm }}</strong> discipline.</p>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-4 h-feed">
+        <span class="p-name" hidden>{{ category | displayTerm }} | {{ metadata.title }}</span>
         {% set postsByCategory = collections.posts | filterByCategory(category) %}
         {% for post in postsByCategory %}
         <div class="col-md-6 col-lg-4">

@@ -8,7 +8,20 @@ pagination:
   alias: posts
 ---
 
+{% set baseUrl = metadata.url | baseUrl %}
+{% if pagination.pageNumber == 0 %}
+<div class="h-card" hidden>
+    <a class="p-name u-url u-uid" href="{{ '/' | absUrl(baseUrl) }}">{{ metadata.title }}</a>
+    <img class="u-photo" src="{{ metadata.favicon | absUrl(baseUrl) }}" alt="{{ metadata.title }}">
+    <p class="p-note">{{ metadata.description }}</p>
+    {% for u in [metadata.metasocial.twitter, metadata.metasocial.facebook, metadata.metasocial.bluesky] %}<a class="u-url" rel="me" href="{{ u }}">{{ u }}</a>
+    {% endfor %}{% for u in metadata.knowledge_graph.same_as %}{% if 'beep.town' in u or 'mastodon' in u %}<a class="u-url" rel="me" href="{{ u }}">{{ u }}</a>
+    {% endif %}{% endfor %}<span class="p-publisher h-card"><a class="p-name u-url" href="{{ metadata.footer.url }}">{{ metadata.publisher }}</a></span>
+</div>
+{% endif %}
 <main class="container my-5">
+<div class="h-feed">
+    <span class="p-name" hidden>{{ metadata.title }}</span>
     
     {% if pagination.pageNumber == 0 %}
     {% set latestPost = posts[0] %}
@@ -79,6 +92,7 @@ pagination:
         </div>
         {% endfor %}
     </div>
+</div>
 
     {% if pagination.href.previous or pagination.href.next %}
     <nav class="pagination mt-5 d-flex justify-content-between align-items-center border-top pt-4">

@@ -19,7 +19,8 @@ layout: page.njk
     <h2 class="display-5 serif fw-bold border-bottom pb-3">Topic: <span class="text-muted">{{ tag | displayTerm }}</span></h2>
 </div>
 
-<div class="post-list mt-4">
+<div class="post-list mt-4 h-feed">
+    <span class="p-name" hidden>{{ tag | displayTerm }} | {{ metadata.title }}</span>
     {% set postsByTag = collections.posts | filterByTag(tag) %}
     {% for post in postsByTag | reverse %}
     <article class="mb-4 pb-4 border-bottom h-entry">

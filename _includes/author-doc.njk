@@ -21,7 +21,7 @@ layout: base.njk
         <p class="text-secondary small mb-4 p-note">
           {{ bio or "Academic contributor to The New Polis, focusing on critical theory and political theology." }}
         </p>
-        <a class="u-url d-none" href="{{ page.url }}">{{ page.url | absUrl(metadata.url) }}</a>
+        <a class="u-url u-uid d-none" href="{{ page.url | absUrl(metadata.url | baseUrl) }}">{{ page.url | absUrl(metadata.url) }}</a>
       </div>
     </aside>
 
@@ -32,7 +32,7 @@ layout: base.njk
         <div class="row g-4">
           {% for post in authoredPosts %}
           <div class="col-md-6">
-            <div class="card h-100 bg-white border-0 shadow-sm transition-hover">
+            <div class="card h-100 bg-white border-0 shadow-sm transition-hover h-entry">
               <div style="height: 160px; overflow: hidden;">
                 <img src="{{ post.data.image or metadata.image }}"
                      class="card-img-top w-100 h-100"
@@ -42,11 +42,11 @@ layout: base.njk
               </div>
               <div class="card-body p-3">
                 <h5 class="serif fw-bold h6 mb-2">
-                  <a href="{{ post.url }}" class="text-dark text-decoration-none stretched-link">
+                  <a href="{{ post.url }}" class="u-url p-name text-dark text-decoration-none stretched-link">
                     {{ post.data.title }}
                   </a>
                 </h5>
-                <p class="small text-muted mb-0">{{ post.date | readableDate }}</p>
+                <p class="small text-muted mb-0"><time class="dt-published" datetime="{{ post.date | isoDate }}">{{ post.date | readableDate }}</time></p>
               </div>
             </div>
           </div>

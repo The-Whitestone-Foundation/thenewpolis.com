@@ -1,11 +1,13 @@
 <footer class="text-center py-5">
     <div class="container">
+        {% if page.url != '/' %}
         <div class="h-card d-none">
             <a class="p-name u-url" href="{{ metadata.url }}">{{ metadata.title }}</a>
             <img class="u-photo" src="{{ '/images/thenewpolis-logo.png' | absUrl(metadata.url) }}" alt="{{ metadata.title }}">
             <p class="p-note">{{ metadata.description }}</p>
             <a class="u-email" href="mailto:{{ metadata.email }}">{{ metadata.email }}</a>
         </div>
+        {% endif %}
         <p class="small">
             © {{ metadata.footer.year_start }}-{{ latestCommitYear }} {{ metadata.footer.text }}
         </p>

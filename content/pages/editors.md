@@ -7,6 +7,7 @@ layout: page.njk
 -   Executive Editor: [Carl Raschke](mailto:carl.raschke@jcrt.org), University of Denver
 -   Executive Editor: [Victor Taylor](mailto:taylorve@gmail.com), Independent Scholar
 -   Associate Editor: [Adam DJ Brett](https://adamdjbrett.com/contact/), American Indian Law Alliance
+-   Associate Editor: [Kevin D Hujing](https://jcrt.org/authors/kevin-d-hujing/), University of Texas at El Paso
 -   Assistant Editor: [Jared Lacy](mailto:jared.lacy@du.edu), University of Denver
 -   Assistant Editor: [Dianna Able](mailto:dianna.able11@gmail.com), University of Denver
 -   Marketing Editor: [Alyssa Putzer](mailto:alyssa.putzer@du.edu), University of Denver

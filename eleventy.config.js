@@ -1,4 +1,4 @@
-import { readFileSync } from "fs";
+import { existsSync, readFileSync } from "fs";
 import { execSync } from "child_process";
 import markdownIt from "markdown-it";
 import markdownItAnchor from "markdown-it-anchor";
@@ -8,6 +8,12 @@ import tocPlugin from "eleventy-plugin-toc";
 import yaml from "js-yaml";
 
 export default async function (eleventyConfig) {
+  // Pages without a date take it from Git. The default is when the file was created on disk,
+  // which in a GitHub build is the build time, so every such page changed on every deploy.
+  eleventyConfig.addDateParsing(function (date) {
+    const file = this.page.inputPath;
+    if (!date && !/\d{4}-\d{2}-\d{2}/.test(file) && existsSync(file)) return "git Last Modified";
+  });
   const dataFiles = ["{name}.11tydata.{js}", "{name}.11tydata.{ext}"];
   eleventyConfig.setDataFileNames({ template: dataFiles, directory: dataFiles });
   eleventyConfig.setServerPassthroughCopyBehavior("passthrough");

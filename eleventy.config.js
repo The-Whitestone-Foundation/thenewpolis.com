@@ -8,7 +8,8 @@ import tocPlugin from "eleventy-plugin-toc";
 import yaml from "js-yaml";
 
 export default async function (eleventyConfig) {
-  eleventyConfig.setDataFileSuffixes([".11tydata"]);
+  const dataFiles = ["{name}.11tydata.{js}", "{name}.11tydata.{ext}"];
+  eleventyConfig.setDataFileNames({ template: dataFiles, directory: dataFiles });
   eleventyConfig.setServerPassthroughCopyBehavior("passthrough");
   // ponytail: don't watch bulky static assets; restart dev after image/doc swaps.
   eleventyConfig.watchIgnores.add("public/images/**");
@@ -242,7 +243,7 @@ export default async function (eleventyConfig) {
       seenUrls.add(url);
       return true;
     });
-  });
+  }, { defer: true });
 
   eleventyConfig.addPassthroughCopy({ "public/admin": "admin" });
   eleventyConfig.addCollection("authorPages", function (collectionApi) {

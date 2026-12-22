@@ -1,6 +1,7 @@
 _site/
 node_modules/
 scripts/*
+!scripts/xmit/
 !scripts/build-sequoia-content.mjs
 !scripts/serve-site.mjs
 .sequoia/content/
@@ -10,3 +11,4 @@ scripts/*
 *.sh
 instructions.md
 RAW/
+_xmit/

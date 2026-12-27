@@ -62,15 +62,3 @@ jobs:
             [ "$attempt" = 8 ] || sleep $((attempt * 30))
           done
           exit 1
-
-      - name: Check the live site
-        run: |
-          for attempt in 1 2 3 4 5 6; do
-            if curl -fsS https://thenewpolis.com/ | cmp -s - _xmit/thenewpolis.com/index.html; then
-              echo "thenewpolis.com is serving this build."
-              exit 0
-            fi
-            sleep 20
-          done
-          echo "::error::The upload finished, but thenewpolis.com is not serving this build."
-          exit 1

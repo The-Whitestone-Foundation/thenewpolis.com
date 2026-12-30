@@ -12,19 +12,10 @@ layout: page.njk
 
 <div class="tag-cloud-alphabetical">
     {% set alphabet = ['0-9', 'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'W', 'X', 'Y', 'Z'] %}
-    {% set allTags = collections.tags | sort %}
+    {% set allTags = collections.tags | sort | tagLetters %}
 
     {% for letter in alphabet %}
-        {% set tagsInLetter = [] %}
-        {% for tag in allTags %}
-            {% set firstChar = tag[0] | upper %}
-            {% if letter == '0-9' and firstChar >= '0' and firstChar <= '9' %}
-                {% set tagsInLetter = tagsInLetter.concat([tag]) %}
-            {% elif firstChar == letter %}
-                {% set tagsInLetter = tagsInLetter.concat([tag]) %}
-            {% endif %}
-        {% endfor %}
-
+        {% set tagsInLetter = allTags[letter] or [] %}
         {% if tagsInLetter.length > 0 %}
         <details class="mb-3 border rounded shadow-sm bg-white" {% if loop.first %}open{% endif %}>
             <summary class="p-3 bg-light d-flex justify-content-between align-items-center" style="cursor: pointer; list-style: none;">

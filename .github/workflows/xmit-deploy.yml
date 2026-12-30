@@ -11,6 +11,11 @@ on:
       - LICENSE
       - .github/workflows/*.sample
   workflow_dispatch:
+    inputs:
+      force:
+        description: Publish even if the live package is identical
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -43,23 +48,55 @@ jobs:
       - name: Build
         env:
           ELEVENTY_ENV: production
-        run: npm run build
+        run: |
+          set -o pipefail
+          npm run build | tee "$RUNNER_TEMP/build.log"
+          {
+            echo '### Site build'
+            echo '| Stage | Seconds | Output |'
+            echo '| --- | ---: | --- |'
+            awk '/^\[11ty\] Copied/ { print "| Eleventy |", $8, "|", $5, "files |" }
+                 /Indexed .* pages/ { pages=$2 }
+                 /Finished in/ { print "| Pagefind |", $3, "|", pages, "pages |" }' "$RUNNER_TEMP/build.log"
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Uploading _site by itself would drop the redirects, the headers and the /oai endpoint.
       - name: Package for xmit
         run: |
+          start=$(date +%s%3N)
           python3 scripts/xmit/release.py thenewpolis.com
           python3 scripts/xmit/prepare.py _xmit/thenewpolis.com
           python3 scripts/xmit/route.py https://oai.thewhitestonefoundation.org _xmit/thenewpolis.com
           test "$(grep -c '^\[\[redirects\]\]' _xmit/thenewpolis.com/xmit.toml)" -ge 18
+          echo "Packaging took $(( $(date +%s%3N) - start )) ms." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Compare with live package
+        id: package
+        working-directory: _xmit/thenewpolis.com
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -o pipefail
+          # Hash the final paths and contents, including redirects and the OAI index.
+          test ! -e release.sha256
+          digest=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -d' ' -f1)
+          echo "$digest" > release.sha256
+          if [ "$FORCE" != true ] &&
+             live=$(curl -fsS --max-time 8 -H 'Cache-Control: no-cache' "https://thenewpolis.com/release.sha256?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT") &&
+             [ "$live" = "$digest" ]; then
+            echo 'unchanged=true' >> "$GITHUB_OUTPUT"
+            echo 'Skipped upload. The live package is identical.' >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # xmit retains uploaded parts. Bound each attempt so a stall leaves time to resume.
       - name: Upload
+        if: steps.package.outputs.unchanged != 'true'
         env:
           XMIT_KEY: ${{ secrets.XMIT_KEY }}
         run: |
           set -o pipefail
           : "${XMIT_KEY:?XMIT_KEY is not set}"
+          trap 'echo "Upload finished with exit code $? after $attempt attempt(s) in ${SECONDS}s." >> "$GITHUB_STEP_SUMMARY"' EXIT
           log="$RUNNER_TEMP/upload.log"
           for attempt in 1 2 3 4 5 6 7 8; do
             timeout -k 15s 10m npx --yes --prefer-offline @xmit.co/xmit@0.5.2-0 thenewpolis.com@886 _xmit/thenewpolis.com 2>&1 | tee "$log" && exit 0

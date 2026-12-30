@@ -7,12 +7,37 @@ import markdownItFootnote from "markdown-it-footnote";
 import tocPlugin from "eleventy-plugin-toc";
 import yaml from "js-yaml";
 
+// Use the same author timestamps as Eleventy's "git Last Modified" without a process per page.
+function contentDates() {
+  const dates = new Map();
+  try {
+    const history = execSync("git log --no-renames -z --format=%at --name-only -- content", {
+      encoding: "utf8", maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "ignore"],
+    });
+    let timestamp;
+    for (const entry of history.split("\0")) {
+      if (/^\d+$/.test(entry)) {
+        timestamp = Number(entry) * 1000;
+      } else if (entry) {
+        const path = "./" + entry.replace(/^\n/, "");
+        if (!dates.has(path)) dates.set(path, timestamp);
+      }
+    }
+  } catch {
+    console.warn("Using per-file dates because the Git history could not be read.");
+  }
+  return dates;
+}
+
 export default async function (eleventyConfig) {
+  const dates = contentDates();
   // Pages without a date take it from Git. The default is when the file was created on disk,
   // which in a GitHub build is the build time, so every such page changed on every deploy.
   eleventyConfig.addDateParsing(function (date) {
     const file = this.page.inputPath;
-    if (!date && !/\d{4}-\d{2}-\d{2}/.test(file) && existsSync(file)) return "git Last Modified";
+    if (date || /\d{4}-\d{2}-\d{2}/.test(file)) return;
+    if (dates.has(file)) return new Date(dates.get(file));
+    if (existsSync(file)) return "git Last Modified";
   });
   const dataFiles = ["{name}.11tydata.{js}", "{name}.11tydata.{ext}"];
   eleventyConfig.setDataFileNames({ template: dataFiles, directory: dataFiles });
@@ -133,9 +158,13 @@ export default async function (eleventyConfig) {
     return candidate.endsWith("/") ? candidate.slice(0, -1) : candidate;
   });
 
+  const siteUrls = new Map();
   eleventyConfig.addFilter("absUrl", (path, base) => {
+    if (base === configuredSiteUrl && siteUrls.has(path)) return siteUrls.get(path);
     try {
-      return new URL(path, base).toString();
+      const url = new URL(path, base).toString();
+      if (base === configuredSiteUrl) siteUrls.set(path, url);
+      return url;
     } catch {
       return path;
     }
@@ -145,13 +174,41 @@ export default async function (eleventyConfig) {
     return array.slice(0, limit);
   });
 
-  eleventyConfig.addFilter("filterByAuthor", (posts, author) => {
-    const targetAuthor = normalizeAuthor(author);
-    return posts.filter((post) => {
-      const postAuthors = getAuthorList(post.data.author).map(normalizeAuthor);
-      return postAuthors.includes(targetAuthor);
+  const authorIndexes = new WeakMap();
+  function postsByAuthor(posts) {
+    if (authorIndexes.has(posts)) return authorIndexes.get(posts);
+    const authorPostMap = new Map();
+    posts.forEach((post) => {
+      getAuthorList(post.data.author).forEach((authorName) => {
+        const normalizedAuthor = normalizeAuthor(authorName);
+        if (!normalizedAuthor) return;
+        if (!authorPostMap.has(normalizedAuthor)) {
+          authorPostMap.set(normalizedAuthor, { name: authorName, posts: [] });
+        }
+        authorPostMap.get(normalizedAuthor).posts.push(post);
+      });
     });
+    authorIndexes.set(posts, authorPostMap);
+    return authorPostMap;
+  }
+  eleventyConfig.addFilter("filterByAuthor", (posts, author) =>
+    postsByAuthor(posts).get(normalizeAuthor(author))?.posts ?? []
+  );
+  const profiles = new WeakMap();
+  eleventyConfig.addFilter("authorProfile", (pages, slug) => {
+    if (!profiles.has(pages)) profiles.set(pages, new Map(pages.map(page => [page.key, page])));
+    return profiles.get(pages).get(slug);
   });
+  eleventyConfig.addFilter("archiveYears", posts =>
+    Object.entries(Object.groupBy(posts, post => post.date.getUTCFullYear())).reverse()
+      .map(([year, entries]) => ({
+        year, count: entries.length,
+        months: Object.values(Object.groupBy(entries, post => post.date.getUTCMonth())).reverse(),
+      }))
+  );
+  eleventyConfig.addFilter("tagLetters", tags =>
+    Object.groupBy(tags, tag => /^\d/.test(tag) ? "0-9" : tag[0].toUpperCase())
+  );
   eleventyConfig.addFilter("authorList", (author) => getAuthorList(author));
   eleventyConfig.addFilter("primaryAuthor", (author) => getPrimaryAuthor(author));
   eleventyConfig.addFilter("displayTerm", (value) => {
@@ -289,17 +346,7 @@ export default async function (eleventyConfig) {
       });
     });
 
-    const authorPostMap = new Map();
-    posts.forEach((post) => {
-      getAuthorList(post.data.author).forEach((authorName) => {
-        const normalizedAuthor = normalizeAuthor(authorName);
-        if (!normalizedAuthor) return;
-        if (!authorPostMap.has(normalizedAuthor)) {
-          authorPostMap.set(normalizedAuthor, { name: authorName, posts: [] });
-        }
-        authorPostMap.get(normalizedAuthor).posts.push(post);
-      });
-    });
+    const authorPostMap = postsByAuthor(posts);
 
     const allAuthorKeys = new Set([
       ...Array.from(authorPostMap.keys()),

@@ -6,7 +6,7 @@
     "dev": "eleventy --serve --incremental",
     "dev:fast": "node scripts/serve-site.mjs",
     "start": "npm run dev",
-    "build": "rm -rf _site && eleventy && npm run build:search",
+    "build": "rm -rf _site && eleventy --quiet && npm run build:search",
     "build:search": "pagefind --site _site --glob \"**/*.html\" --force-language en",
     "sequoia:stage": "node scripts/build-sequoia-content.mjs"
   },

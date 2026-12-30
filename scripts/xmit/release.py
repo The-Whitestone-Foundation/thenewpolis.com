@@ -2,17 +2,20 @@
 
 xmit ignores Netlify's _headers and _redirects, so uploading _site by itself drops them.
 """
-import json,re,sys,shutil,pathlib,collections
+import json,re,sys,shutil,pathlib,collections,os
 P=pathlib.Path
 root=P(__file__).resolve().parents[2]
 host=sys.argv[1]
 site=root/'_site'
 assert (site/'index.html').stat().st_size>500 and (site/'sitemap.xml').exists()
 assert host in (site/'index.html').read_text()
+assert json.loads((site/'pagefind/pagefind-entry.json').read_text())['languages']['en']['page_count'] > 0, 'Empty search index'
 target=root/'_xmit'/host
 shutil.rmtree(target.parent,ignore_errors=True)
 target.parent.mkdir()
-shutil.copytree(site,target,ignore=shutil.ignore_patterns('backup','.gitkeep','.DS_Store','_headers','_redirects','.claude','.git','.env*','.codex','node_modules','*.bak'))
+# The Actions runner keeps both trees on one filesystem and discards them after upload.
+copy=os.link if os.getenv('GITHUB_ACTIONS')=='true' else shutil.copy2
+shutil.copytree(site,target,copy_function=copy,ignore=shutil.ignore_patterns('backup','.gitkeep','.DS_Store','_headers','_redirects','.claude','.git','.env*','.codex','node_modules','*.bak'))
 ls=[f for f in target.rglob('*') if f.is_file()]
 print(host,len(ls),sum(f.stat().st_size for f in ls),collections.Counter(f.suffix for f in ls).most_common(18))
 for f in ls:

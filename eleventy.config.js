@@ -145,18 +145,6 @@ export default async function (eleventyConfig) {
     return array.slice(0, limit);
   });
 
-  eleventyConfig.addFilter("filterByCategory", (posts, category) => {
-    return posts.filter((post) => {
-      return post.data.categories && post.data.categories.includes(category);
-    });
-  });
-
-  eleventyConfig.addFilter("filterByTag", (posts, tag) => {
-    return posts.filter((post) => {
-      return post.data.tags && post.data.tags.includes(tag);
-    });
-  });
-
   eleventyConfig.addFilter("filterByAuthor", (posts, author) => {
     const targetAuthor = normalizeAuthor(author);
     return posts.filter((post) => {
@@ -209,25 +197,24 @@ export default async function (eleventyConfig) {
     return collectionApi.getFilteredByGlob("content/conferences/**/*.md").reverse();
   });
 
-  eleventyConfig.addCollection("categories", function (collectionApi) {
-    let categories = new Set();
-    getPosts(collectionApi).forEach((item) => {
-      if (item.data.categories) {
-        item.data.categories.forEach((cat) => categories.add(cat));
+  // Index each post list once instead of scanning it for every archive and count.
+  for (const [field, filter] of [["categories", "filterByCategory"], ["tags", "filterByTag"]]) {
+    const indexes = new WeakMap();
+    function index(posts) {
+      if (indexes.has(posts)) return indexes.get(posts);
+      const groups = new Map();
+      for (const post of posts) {
+        for (const term of new Set(post.data[field])) {
+          if (!groups.has(term)) groups.set(term, []);
+          groups.get(term).push(post);
+        }
       }
-    });
-    return Array.from(categories).sort();
-  });
-
-  eleventyConfig.addCollection("tags", function (collectionApi) {
-    let tags = new Set();
-    getPosts(collectionApi).forEach((item) => {
-      if (item.data.tags) {
-        item.data.tags.forEach((tag) => tags.add(tag));
-      }
-    });
-    return Array.from(tags).sort();
-  });
+      indexes.set(posts, groups);
+      return groups;
+    }
+    eleventyConfig.addCollection(field, (api) => [...index(getPosts(api)).keys()].sort());
+    eleventyConfig.addFilter(filter, (posts, term) => index(posts).get(term) ?? []);
+  }
 
   eleventyConfig.addCollection("authors", function (collectionApi) {
     const authors = new Set();
@@ -248,7 +235,7 @@ export default async function (eleventyConfig) {
       if (item.data?.sitemap === false) return false;
       seenUrls.add(url);
       return true;
-    });
+    }).sort((a, b) => a.url.localeCompare(b.url, "en"));
   }, { defer: true });
 
   eleventyConfig.addPassthroughCopy({ "public/admin": "admin" });

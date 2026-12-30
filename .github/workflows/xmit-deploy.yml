@@ -6,6 +6,10 @@ name: Deploy to xmit
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - README.md
+      - LICENSE
+      - .github/workflows/*.sample
   workflow_dispatch:
 
 permissions:
@@ -32,7 +36,9 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - run: npm ci --no-audit --fund=false
+      - run: npm ci --prefer-offline --no-audit --fund=false
+
+      - run: node --test scripts/xmit/upload.test.js
 
       - name: Build
         env:
@@ -47,18 +53,22 @@ jobs:
           python3 scripts/xmit/route.py https://oai.thewhitestonefoundation.org _xmit/thenewpolis.com
           test "$(grep -c '^\[\[redirects\]\]' _xmit/thenewpolis.com/xmit.toml)" -ge 18
 
-      # xmit takes about 24 requests at a time and answers 503 to the rest; a large upload sends more
-      # than that by itself. Files that arrived are kept, so each try sends only what is missing.
+      # xmit retains uploaded parts. Bound each attempt so a stall leaves time to resume.
       - name: Upload
         env:
           XMIT_KEY: ${{ secrets.XMIT_KEY }}
         run: |
           set -o pipefail
+          : "${XMIT_KEY:?XMIT_KEY is not set}"
+          log="$RUNNER_TEMP/upload.log"
           for attempt in 1 2 3 4 5 6 7 8; do
-            npx --yes @xmit.co/xmit@0.5.2-0 thenewpolis.com@886 _xmit/thenewpolis.com 2>&1 | tee "$RUNNER_TEMP/upload.log" && exit 0
-            # Server and network errors are worth another try. A bad key or rejected settings are not.
-            grep -qE 'status (code )?5|failed to |Publication request timed out' "$RUNNER_TEMP/upload.log" || exit 1
-            echo "::warning::Upload attempt $attempt failed"
-            [ "$attempt" = 8 ] || sleep $((attempt * 30))
+            timeout -k 15s 10m npx --yes --prefer-offline @xmit.co/xmit@0.5.2-0 thenewpolis.com@886 _xmit/thenewpolis.com 2>&1 | tee "$log" && exit 0
+            status=$?
+            if [ "$status" != 124 ] && [ "$status" != 137 ]; then
+              grep -Eiq 'status (code )?(400|401|403|404|422)' "$log" && exit 1
+              grep -Eiq 'status (code )?(408|429|5[0-9]{2})|failed to |timed out|ETIMEDOUT|ECONNRESET|EAI_AGAIN|connection reset' "$log" || exit 1
+            fi
+            [ "$attempt" != 8 ] || exit 1
+            echo "::warning::Upload attempt $attempt failed, retrying"
+            sleep $((attempt * 10))
           done
-          exit 1

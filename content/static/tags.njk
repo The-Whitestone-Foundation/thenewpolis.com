@@ -25,11 +25,11 @@ layout: page.njk
             
             <div class="p-4">
                 <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 g-3">
-                    {% for tag in tagsInLetter %}
+                    {% for tag in tagsInLetter %}{% set topic = tag | tagLink %}
                         {% set tagPosts = collections.posts | filterByTag(tag) %}
                         <div class="col">
-                            <a href="/tag/{{ tag | slugify }}/" class="text-decoration-none text-dark d-block p-2 rounded hover-light border-start border-3 border-secondary bg-light-subtle">
-                                <span class="fw-bold">{{ tag | displayTerm }}</span>
+                            <a href="{{ topic.url }}" class="text-decoration-none text-dark d-block p-2 rounded hover-light border-start border-3 border-secondary bg-light-subtle">
+                                <span class="fw-bold">{{ topic.label }}</span>
                                 <span class="text-muted small d-block">{{ tagPosts.length }} articles</span>
                             </a>
                         </div>

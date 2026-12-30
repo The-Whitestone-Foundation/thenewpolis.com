@@ -220,6 +220,24 @@ export default async function (eleventyConfig) {
       .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
       .join(" ");
   });
+  const tagLinks = new Map();
+  const slugify = eleventyConfig.getFilter("slugify");
+  const displayTerm = eleventyConfig.getFilter("displayTerm");
+  eleventyConfig.addFilter("tagLink", tag => {
+    if (!tagLinks.has(tag)) {
+      tagLinks.set(tag, { label: displayTerm(tag), url: `/tag/${slugify(tag)}/` });
+    }
+    return tagLinks.get(tag);
+  });
+
+  // The same article appears on many tag pages. Invalidate rendered HTML on watch rebuilds.
+  let tagArticles;
+  eleventyConfig.on("eleventy.before", () => { tagArticles = new WeakMap(); });
+  eleventyConfig.addNunjucksFilter("tagArticle", (post, render) => {
+    if (!tagArticles.has(post)) tagArticles.set(post, render(post));
+    return tagArticles.get(post);
+  });
+
   eleventyConfig.addFilter("sortByDateDesc", (items = []) => {
     if (!Array.isArray(items)) return [];
     return [...items].sort((a, b) => b.date - a.date);

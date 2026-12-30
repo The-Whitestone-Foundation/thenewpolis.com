@@ -65,9 +65,9 @@ layout: base.njk
             {% if tags %}
             <div class="post-tags mt-5 pt-4 border-top">
                 <span class="small text-muted text-uppercase fw-bold me-2">Filed under:</span>
-                {% for tag in tags %}
-                    <a href="/tag/{{ tag | slugify }}/" class="p-category badge bg-light text-dark border text-decoration-none fw-normal me-1 p-2">
-                        {{ tag | displayTerm }}
+                {% for tag in tags %}{% set topic = tag | tagLink %}
+                    <a href="{{ topic.url }}" class="p-category badge bg-light text-dark border text-decoration-none fw-normal me-1 p-2">
+                        {{ topic.label }}
                     </a>
                 {% endfor %}
             </div>

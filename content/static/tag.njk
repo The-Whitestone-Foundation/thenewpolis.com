@@ -5,24 +5,10 @@ pagination:
   data: collections.tags
   size: 1
   alias: tag
-permalink: "/tag/{{ tag | slugify }}/"
+permalink: "{{ (tag | tagLink).url }}"
 layout: page.njk
 ---
-
-<div class="mb-5">
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="/tags/" class="text-decoration-none">All Tags</a></li>
-            <li class="breadcrumb-item active" aria-current="page">{{ tag | displayTerm }}</li>
-        </ol>
-    </nav>
-    <h2 class="display-5 serif fw-bold border-bottom pb-3">Topic: <span class="text-muted">{{ tag | displayTerm }}</span></h2>
-</div>
-
-<div class="post-list mt-4 h-feed">
-    <span class="p-name" hidden>{{ tag | displayTerm }} | {{ metadata.title }}</span>
-    {% set postsByTag = collections.posts | filterByTag(tag) %}
-    {% for post in postsByTag | reverse %}
+{%- macro article(post) -%}
     <article class="mb-4 pb-4 border-bottom h-entry">
         <a class="u-url d-none" href="{{ post.url }}">{{ post.url | absUrl(metadata.url) }}</a>
         <div class="row align-items-center">
@@ -35,9 +21,10 @@ layout: page.njk
                     {% if post.data.author %}
                         <span class="ms-3"><i class="bi bi-person me-1"></i> By
                             {% for authorName in post.data.author | authorList %}
-                                <a href="/authors/{{ authorName | slugify }}/" class="p-author h-card text-decoration-none">
+                                {%- set authorUrl = "/authors/" ~ (authorName | slugify) ~ "/" %}
+                                <a href="{{ authorUrl }}" class="p-author h-card text-decoration-none">
                                     <span class="p-name">{{ authorName }}</span>
-                                    <span class="u-url d-none">{{ ('/authors/' ~ (authorName | slugify) ~ '/') | absUrl(metadata.url) }}</span>
+                                    <span class="u-url d-none">{{ authorUrl | absUrl(metadata.url) }}</span>
                                 </a>{% if not loop.last %}, {% endif %}
                             {% endfor %}
                         </span>
@@ -50,6 +37,23 @@ layout: page.njk
             </div>
         </div>
     </article>
+{%- endmacro -%}
+{% set topic = tag | tagLink %}
+<div class="mb-5">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="/tags/" class="text-decoration-none">All Tags</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ topic.label }}</li>
+        </ol>
+    </nav>
+    <h2 class="display-5 serif fw-bold border-bottom pb-3">Topic: <span class="text-muted">{{ topic.label }}</span></h2>
+</div>
+
+<div class="post-list mt-4 h-feed">
+    <span class="p-name" hidden>{{ topic.label }} | {{ metadata.title }}</span>
+    {% set postsByTag = collections.posts | filterByTag(tag) %}
+    {% for post in postsByTag | reverse %}
+    {{ post | tagArticle(article) }}
     {% else %}
         <p class="text-center text-muted py-5">No posts found with this tag.</p>
     {% endfor %}

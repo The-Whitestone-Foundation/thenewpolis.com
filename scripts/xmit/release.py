@@ -17,6 +17,9 @@ target.parent.mkdir()
 copy=os.link if os.getenv('GITHUB_ACTIONS')=='true' else shutil.copy2
 shutil.copytree(site,target,copy_function=copy,ignore=shutil.ignore_patterns('backup','.gitkeep','.DS_Store','_headers','_redirects','.claude','.git','.env*','.codex','node_modules','*.bak'))
 ls=[f for f in target.rglob('*') if f.is_file()]
+tag_links = re.findall(r'href="(/tag/[^"]+/)"', (target/'tags/index.html').read_text())
+tag_pages = {'/' + f.parent.relative_to(target).as_posix() + '/' for f in ls if f.parent.parent == target/'tag' and f.name == 'index.html'}
+assert tag_pages and set(tag_links) == tag_pages, 'Tag directory and published tag pages differ'
 print(host,len(ls),sum(f.stat().st_size for f in ls),collections.Counter(f.suffix for f in ls).most_common(18))
 for f in ls:
  assert not any(p.startswith('.') and p!='.well-known' for p in f.relative_to(target).parts),f
